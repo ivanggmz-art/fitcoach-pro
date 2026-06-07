@@ -1,0 +1,341 @@
+<!-- ================================================================
+     Cuadro Dieto — CALCULO  +  GRUPO DE ALIMENTOS (enlazados)
+     Réplica del archivo "Cuadro Dieto". Autónomo, sin frameworks.
+
+     ENLACE (CONTROL DE PORCENTAJES):
+        % proteína     = total prot. plan * 100 / meta gramos proteína (CALCULO)
+        % lípidos      = total líp. plan  * 100 / meta gramos lípidos
+        % carbohidrato = total carb. plan * 100 / meta gramos carbohidrato
+        % kcal         = total energía plan * 100 / energía total (CALCULO)
+
+     Valores por porción = Sistema Mexicano de Alimentos Equivalentes.
+     ================================================================ -->
+<div id="cuadro-dieto">
+  <style>
+    #cuadro-dieto{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;padding:16px}
+    #cuadro-dieto *{box-sizing:border-box}
+    #cuadro-dieto .wrap{max-width:1180px;margin:0 auto}
+    #cuadro-dieto h3{font-size:15px;margin:26px 0 10px;color:#0000CC;border-bottom:2px solid #0000CC;padding-bottom:4px}
+    #cuadro-dieto .banner{background:#FF0000;color:#fff;font-weight:700;font-style:italic;font-size:30px;
+      text-align:center;padding:8px 0;letter-spacing:1px;border:1px solid #808080;max-width:620px;margin:0 auto 18px}
+    #cuadro-dieto .toprow{display:flex;flex-wrap:wrap;gap:32px;margin-bottom:16px}
+    #cuadro-dieto .labelbox{display:flex;align-items:stretch;border:1px solid #808080}
+    #cuadro-dieto .labelbox .lab{background:#0000CC;color:#fff;font-weight:700;font-size:15px;padding:10px 14px;display:flex;align-items:center}
+    #cuadro-dieto .labelbox input{width:110px;font-family:inherit;font-size:20px;font-weight:700;text-align:center;border:none;border-left:1px solid #808080;color:#0000CC}
+    #cuadro-dieto .labelbox .suf{background:#BFBFBF;font-weight:700;font-size:16px;padding:10px 12px;display:flex;align-items:center}
+    #cuadro-dieto .tables{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+    #cuadro-dieto table{border-collapse:collapse;font-size:15px}
+    #cuadro-dieto th{background:#0000CC;color:#fff;font-weight:700;font-size:14px;padding:7px 12px;border:1px solid #808080;text-align:center;white-space:nowrap}
+    #cuadro-dieto td{border:1px solid #808080;padding:5px 10px;text-align:center;font-weight:700;color:#000}
+    #cuadro-dieto td.name{text-align:left}
+    #cuadro-dieto td.prot,#cuadro-dieto th.prot{background:#F4B083}
+    #cuadro-dieto td.lip{background:#FFD965}
+    #cuadro-dieto td.carb{background:#BDD6EE}
+    #cuadro-dieto td.input{background:#fff}
+    #cuadro-dieto td.input input,#cuadro-dieto .small-in{width:60px;font-family:inherit;font-size:15px;font-weight:700;text-align:center;border:1px solid #ccc;background:#fff;color:#0000CC}
+    #cuadro-dieto td.total{background:#BFBFBF;font-weight:400;font-size:13px}
+    #cuadro-dieto td.blank{border:none;background:transparent}
+    /* tabla grupo de alimentos */
+    #cuadro-dieto .grp td.grouphdr{background:#0000CC;color:#fff;text-align:left;font-size:13px;letter-spacing:.5px}
+    #cuadro-dieto .grp td.sub{text-align:left;background:#fff}
+    #cuadro-dieto .grp td.por{background:#FFF6DD}
+    #cuadro-dieto .grp .v-prot{background:#FBE2D2}
+    #cuadro-dieto .grp .v-lip{background:#FFF1C4}
+    #cuadro-dieto .grp .v-carb{background:#E4EFF9}
+    #cuadro-dieto .grp .v-en{background:#EDEDED}
+    #cuadro-dieto .grp tr.tot td{background:#0000CC;color:#fff;font-size:14px}
+    /* control */
+    #cuadro-dieto .ctl td.metric{text-align:left;background:#0000CC;color:#fff}
+    #cuadro-dieto .ok{background:#C6E7C6}
+    #cuadro-dieto .mid{background:#FCE9B5}
+    #cuadro-dieto .bad{background:#F6C7C2}
+    /* cantidad dia */
+    #cuadro-dieto .cda td.grouphdr{background:#0000CC;color:#fff;text-align:left;font-size:13px}
+    #cuadro-dieto .cda td.sub{text-align:left;background:#fff}
+    #cuadro-dieto .cda td.rac{background:#E4EFF9}
+    #cuadro-dieto .cda td.meal input{width:54px;font-family:inherit;font-size:14px;font-weight:700;text-align:center;border:1px solid #ccc;background:#fff;color:#0000CC}
+    #cuadro-dieto .cda td.tot{background:#BFBFBF}
+    #cuadro-dieto .cda tfoot td{background:#0000CC;color:#fff;font-size:13px}
+    #cuadro-dieto .cda .ok{background:#C6E7C6;color:#000}
+    #cuadro-dieto .cda .lo{background:#FCE9B5;color:#000}
+    #cuadro-dieto .cda .hi{background:#F6C7C2;color:#000}
+    #cuadro-dieto .warn{color:#FF0000;font-weight:700;margin-top:12px}
+    #cuadro-dieto .hint{font-size:12px;color:#555;font-weight:400;margin-top:6px}
+  </style>
+
+  <div class="wrap">
+
+    <!-- ===================== CALCULO ===================== -->
+    <div class="banner">CALCULO</div>
+    <div class="toprow">
+      <div class="labelbox">
+        <div class="lab">ENERGIA TOTAL</div>
+        <input id="cd-energia" type="number" step="50" value="2200"><div class="suf">kcal</div>
+      </div>
+      <div class="labelbox">
+        <div class="lab">PESO A UTILIZAR</div>
+        <input id="cd-peso" type="number" step="0.1" value="58.8">
+      </div>
+    </div>
+
+    <div class="tables">
+      <table>
+        <thead><tr><th>NUTRIENTE</th><th>PORCENTAJE</th><th>KCAL</th><th>GRAMOS</th></tr></thead>
+        <tbody>
+          <tr><td class="name prot">PROTEINA</td><td class="input"><input class="small-in" id="cd-p-prot" type="number" value="50"></td><td class="prot" id="cd-k-prot"></td><td class="prot" id="cd-g-prot"></td></tr>
+          <tr><td class="name lip">LIPIDOS</td><td class="input"><input class="small-in" id="cd-p-lip" type="number" value="20"></td><td class="lip" id="cd-k-lip"></td><td class="lip" id="cd-g-lip"></td></tr>
+          <tr><td class="name carb">CARBOHIDRATO</td><td class="input"><input class="small-in" id="cd-p-carb" type="number" value="30"></td><td class="carb" id="cd-k-carb"></td><td class="carb" id="cd-g-carb"></td></tr>
+          <tr><td class="blank"></td><td class="total" id="cd-tot-pct"></td><td class="total" id="cd-tot-kcal"></td><td class="blank"></td></tr>
+        </tbody>
+      </table>
+
+      <table class="gxk">
+        <thead><tr><th colspan="2">GRAMOS X KG DE PESO</th></tr></thead>
+        <tbody>
+          <tr><td class="name prot">PROTEINA</td><td class="prot" id="cd-x-prot"></td></tr>
+          <tr><td class="name lip">LIPIDOS</td><td class="lip" id="cd-x-lip"></td></tr>
+          <tr><td class="name carb">CARBOHIDRATO</td><td class="carb" id="cd-x-carb"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="warn" id="cd-warn" style="display:none"></p>
+
+    <!-- ============== GRUPO DE ALIMENTOS ============== -->
+    <h3>GRUPO DE ALIMENTOS &nbsp;·&nbsp; plan de equivalentes</h3>
+    <table class="grp">
+      <thead>
+        <tr><th>GRUPO</th><th>CLASIFICACION</th><th>PORCION</th><th>PROTEINA</th><th>LIPIDOS</th><th>CARBOHIDRATO</th><th>ENERGIA</th></tr>
+      </thead>
+      <tbody id="cd-grp-body"><!-- filas generadas --></tbody>
+    </table>
+
+    <!-- ============== SUSTANCIAS AÑADIDAS ============== -->
+    <h3>SUSTANCIAS AÑADIDAS &nbsp;<span class="hint">(gramos extra que se suman a los totales)</span></h3>
+    <table>
+      <thead><tr><th>NUTRIENTE</th><th>GRAMOS</th><th>KCAL</th></tr></thead>
+      <tbody>
+        <tr><td class="name prot">PROTEINA</td><td class="input"><input class="small-in" id="cd-sa-prot" type="number" value="0"></td><td class="prot" id="cd-sa-k-prot"></td></tr>
+        <tr><td class="name lip">LIPIDOS</td><td class="input"><input class="small-in" id="cd-sa-lip" type="number" value="0"></td><td class="lip" id="cd-sa-k-lip"></td></tr>
+        <tr><td class="name carb">CARBOHIDRATOS</td><td class="input"><input class="small-in" id="cd-sa-carb" type="number" value="0"></td><td class="carb" id="cd-sa-k-carb"></td></tr>
+      </tbody>
+    </table>
+
+    <!-- ============== CONTROL DE PORCENTAJES (EL ENLACE) ============== -->
+    <h3>CONTROL DE PORCENTAJES &nbsp;<span class="hint">(plan ÷ meta del CALCULO · ideal ≈ 100%)</span></h3>
+    <table class="ctl">
+      <thead><tr><th>NUTRIENTE</th><th>PLAN (g/kcal)</th><th>META (g/kcal)</th><th>% CUMPLIDO</th></tr></thead>
+      <tbody>
+        <tr><td class="metric">PROTEINA</td><td id="cd-c-prot-plan"></td><td id="cd-c-prot-meta"></td><td id="cd-c-prot"></td></tr>
+        <tr><td class="metric">LIPIDOS</td><td id="cd-c-lip-plan"></td><td id="cd-c-lip-meta"></td><td id="cd-c-lip"></td></tr>
+        <tr><td class="metric">CARBOHIDRATOS</td><td id="cd-c-carb-plan"></td><td id="cd-c-carb-meta"></td><td id="cd-c-carb"></td></tr>
+        <tr><td class="metric">KCAL</td><td id="cd-c-kcal-plan"></td><td id="cd-c-kcal-meta"></td><td id="cd-c-kcal"></td></tr>
+      </tbody>
+    </table>
+
+    <!-- ============== CANTIDAD DIA (reparto por tiempo de comida) ============== -->
+    <h3>CANTIDAD DÍA &nbsp;<span class="hint">(reparte las raciones del plan en cada tiempo de comida · TOTAL debe igualar NO. RAC)</span></h3>
+    <table class="cda">
+      <thead>
+        <tr>
+          <th>GRUPO</th><th>CLASIFICACION</th><th>NO. RAC</th>
+          <th>DESAYUNO</th><th>MERIENDA</th><th>COMIDA</th><th>CENA</th>
+          <th>TOTAL</th><th>ESTADO</th>
+        </tr>
+      </thead>
+      <tbody id="cd-cda-body"><!-- filas generadas --></tbody>
+      <tfoot id="cd-cda-foot"><!-- totales por comida --></tfoot>
+    </table>
+    <p class="hint">NO. RAC se toma automáticamente de las porciones capturadas en GRUPO DE ALIMENTOS. Estado: ✓ cuadra · ▲ faltan raciones · ▼ sobran raciones.</p>
+  </div>
+
+  <script>
+  (function(){
+    var root = document.getElementById('cuadro-dieto');
+    var $ = function(id){ return root.querySelector('#'+id); };
+    var KPG = { prot:4, lip:9, carb:4 };
+
+    // Tabla de referencia SMAE (valores POR PORCION) + porciones de ejemplo del archivo
+    var REF = [
+      {grupo:'CARBOHIDRATOS',     sub:'VERDURAS',           p:2,l:0,c:4, e:25,  porc:7},
+      {grupo:'',                  sub:'FRUTAS',             p:0,l:0,c:15,e:60,  porc:4},
+      {grupo:'',                  sub:'CEREALES S/ GRASA',  p:2,l:0,c:15,e:70,  porc:7},
+      {grupo:'',                  sub:'CEREALES C/ GRASA',  p:2,l:5,c:15,e:115, porc:0},
+      {grupo:'',                  sub:'LEGUMINOSAS',        p:8,l:1,c:20,e:120, porc:0},
+      {grupo:'PROTEINAS',         sub:'MBAG',               p:7,l:1,c:0, e:40,  porc:6},
+      {grupo:'',                  sub:'BAG',                p:7,l:3,c:0, e:55,  porc:4},
+      {grupo:'',                  sub:'MAG',                p:7,l:5,c:0, e:75,  porc:6},
+      {grupo:'',                  sub:'AAG',                p:7,l:8,c:0, e:100, porc:0},
+      {grupo:'LACTEOS',           sub:'DESCREM',            p:9,l:2,c:12,e:95,  porc:0},
+      {grupo:'',                  sub:'SEMIDES',            p:9,l:4,c:12,e:110, porc:0},
+      {grupo:'',                  sub:'ENTERA',             p:9,l:8,c:12,e:150, porc:0},
+      {grupo:'',                  sub:'C/ AZUCAR',          p:8,l:5,c:30,e:200, porc:0},
+      {grupo:'ACEITES Y GRASAS',  sub:'S/ PROT',            p:0,l:5,c:0, e:45,  porc:0},
+      {grupo:'',                  sub:'C/ PROT',            p:3,l:5,c:3, e:70,  porc:4},
+      {grupo:'AZUCARES',          sub:'S/ GRASA',           p:0,l:0,c:10,e:40,  porc:0},
+      {grupo:'',                  sub:'C/ GRASA',           p:0,l:5,c:10,e:85,  porc:0},
+      {grupo:'OTROS',             sub:'LIBRE DE ENERGIA',   p:0,l:0,c:0, e:0,   porc:0},
+      {grupo:'',                  sub:'BEBIDAS ALCOHOLICAS',p:0,l:0,c:35,e:140, porc:0}
+    ];
+
+    // Tiempos de comida (columnas de CANTIDAD DIA)
+    var MEALS = ['desayuno','merienda','comida','cena'];
+    var MEAL_LABELS = ['DESAYUNO','MERIENDA','COMIDA','CENA'];
+    // Reparto de ejemplo del archivo: [desayuno, merienda, comida, cena] por índice de REF
+    var DIST = {
+      0:[0,0,4,3],   // verduras
+      1:[3,0,1,0],   // frutas
+      2:[2,0,3,2],   // cereales s/grasa
+      5:[0,0,0,6],   // MBAG
+      6:[4,0,0,0],   // BAG
+      7:[0,0,6,0],   // MAG
+      14:[1,0,2,1]   // aceites c/prot
+    };
+
+    // construir filas
+    var body = $('cd-grp-body');
+    REF.forEach(function(r, i){
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td class="grouphdr">'+(r.grupo||'')+'</td>'+
+        '<td class="sub">'+r.sub+'</td>'+
+        '<td class="por"><input class="small-in" type="number" min="0" step="0.5" value="'+r.porc+'" id="cd-por-'+i+'"></td>'+
+        '<td class="v-prot" id="cd-rp-'+i+'"></td>'+
+        '<td class="v-lip"  id="cd-rl-'+i+'"></td>'+
+        '<td class="v-carb" id="cd-rc-'+i+'"></td>'+
+        '<td class="v-en"   id="cd-re-'+i+'"></td>';
+      body.appendChild(tr);
+    });
+    var totRow = document.createElement('tr');
+    totRow.className='tot';
+    totRow.innerHTML='<td class="name" colspan="3" style="text-align:left">TOTALES / GRAMOS DE NUTRIENTES</td>'+
+      '<td id="cd-t-prot"></td><td id="cd-t-lip"></td><td id="cd-t-carb"></td><td id="cd-t-en"></td>';
+    body.appendChild(totRow);
+
+    // construir filas CANTIDAD DIA (mismos subgrupos que REF, en el mismo orden)
+    var cbody = $('cd-cda-body');
+    REF.forEach(function(r,i){
+      var d = DIST[i] || [0,0,0,0];
+      var mealCells = MEALS.map(function(m,mi){
+        return '<td class="meal"><input type="number" min="0" step="0.5" value="'+d[mi]+'" id="cd-m-'+i+'-'+mi+'"></td>';
+      }).join('');
+      var tr=document.createElement('tr');
+      tr.innerHTML =
+        '<td class="grouphdr">'+(r.grupo||'')+'</td>'+
+        '<td class="sub">'+r.sub+'</td>'+
+        '<td class="rac" id="cd-rac-'+i+'"></td>'+
+        mealCells+
+        '<td class="tot" id="cd-mt-'+i+'"></td>'+
+        '<td id="cd-st-'+i+'"></td>';
+      cbody.appendChild(tr);
+    });
+    // pie: totales por comida + energia por comida
+    var foot=$('cd-cda-foot');
+    var ftRac='<tr><td colspan="2" style="text-align:left">RACIONES POR COMIDA</td><td id="cd-foot-rac"></td>'+
+      MEALS.map(function(m,mi){return '<td id="cd-foot-m-'+mi+'"></td>';}).join('')+'<td id="cd-foot-tot"></td><td></td></tr>';
+    var ftEn='<tr><td colspan="2" style="text-align:left">ENERGIA POR COMIDA (kcal)</td><td></td>'+
+      MEALS.map(function(m,mi){return '<td id="cd-foot-e-'+mi+'"></td>';}).join('')+'<td id="cd-foot-e-tot"></td><td></td></tr>';
+    foot.innerHTML=ftRac+ftEn;
+
+    function num(id){ var v=parseFloat($(id).value); return isFinite(v)?v:0; }
+    function f1(n){ return isFinite(n)?n.toFixed(1):'—'; }
+    function f0(n){ return isFinite(n)?Math.round(n).toString():'—'; }
+    function pctClass(p){ if(p>=95&&p<=105)return'ok'; if(p>=85&&p<=115)return'mid'; return'bad'; }
+
+    function recalc(){
+      // ----- CALCULO -----
+      var energia=num('cd-energia'), peso=num('cd-peso');
+      var pct={prot:num('cd-p-prot'),lip:num('cd-p-lip'),carb:num('cd-p-carb')};
+      var meta={}, totKcal=0;
+      ['prot','lip','carb'].forEach(function(k){
+        var kcal=pct[k]*energia/100, gramos=kcal/KPG[k];
+        meta[k]=gramos; totKcal+=kcal;
+        $('cd-k-'+k).textContent=f1(kcal);
+        $('cd-g-'+k).textContent=f0(gramos);
+        $('cd-x-'+k).textContent=f1(peso>0?gramos/peso:NaN);
+      });
+      var totPct=pct.prot+pct.lip+pct.carb;
+      $('cd-tot-pct').textContent=totPct;
+      $('cd-tot-kcal').textContent=f1(totKcal);
+      var warn=$('cd-warn');
+      if(totPct!==100){warn.style.display='';warn.textContent='⚠ Los porcentajes suman '+totPct+'%. Deben sumar 100%.';$('cd-tot-pct').style.color='#FF0000';}
+      else{warn.style.display='none';$('cd-tot-pct').style.color='#000';}
+
+      // ----- GRUPO DE ALIMENTOS -----
+      var sum={p:0,l:0,c:0,e:0};
+      REF.forEach(function(r,i){
+        var por=num('cd-por-'+i);
+        var vp=r.p*por, vl=r.l*por, vc=r.c*por, ve=r.e*por;
+        $('cd-rp-'+i).textContent=f0(vp);
+        $('cd-rl-'+i).textContent=f0(vl);
+        $('cd-rc-'+i).textContent=f0(vc);
+        $('cd-re-'+i).textContent=f0(ve);
+        sum.p+=vp; sum.l+=vl; sum.c+=vc; sum.e+=ve;
+      });
+      // sustancias añadidas
+      var sa={p:num('cd-sa-prot'),l:num('cd-sa-lip'),c:num('cd-sa-carb')};
+      $('cd-sa-k-prot').textContent=f0(sa.p*4);
+      $('cd-sa-k-lip').textContent=f0(sa.l*9);
+      $('cd-sa-k-carb').textContent=f0(sa.c*4);
+      sum.p+=sa.p; sum.l+=sa.l; sum.c+=sa.c; sum.e+=sa.p*4+sa.l*9+sa.c*4;
+
+      $('cd-t-prot').textContent=f0(sum.p);
+      $('cd-t-lip').textContent=f0(sum.l);
+      $('cd-t-carb').textContent=f0(sum.c);
+      $('cd-t-en').textContent=f0(sum.e);
+
+      // ----- CONTROL DE PORCENTAJES (enlace con CALCULO) -----
+      var rows=[
+        ['prot', sum.p, meta.prot],
+        ['lip',  sum.l, meta.lip],
+        ['carb', sum.c, meta.carb],
+        ['kcal', sum.e, energia]
+      ];
+      rows.forEach(function(rw){
+        var key=rw[0], plan=rw[1], target=rw[2];
+        var p = target>0 ? plan*100/target : NaN;
+        $('cd-c-'+key+'-plan').textContent = (key==='kcal'? f0(plan)+' kcal' : f0(plan)+' g');
+        $('cd-c-'+key+'-meta').textContent = (key==='kcal'? f0(target)+' kcal' : f1(target)+' g');
+        var cell=$('cd-c-'+key);
+        cell.textContent = isFinite(p)? p.toFixed(1)+'%' : '—';
+        cell.className = isFinite(p)? pctClass(p) : '';
+      });
+
+      // ----- CANTIDAD DIA (reparto por comida, NO. RAC = porciones del plan) -----
+      var mealRac=[0,0,0,0], mealEn=[0,0,0,0], totRac=0;
+      REF.forEach(function(r,i){
+        var rac=num('cd-por-'+i);          // raciones prescritas (del plan)
+        $('cd-rac-'+i).textContent=f1(rac);
+        var sumRow=0;
+        MEALS.forEach(function(m,mi){
+          var v=num('cd-m-'+i+'-'+mi);
+          sumRow+=v; mealRac[mi]+=v; mealEn[mi]+=v*r.e;
+        });
+        $('cd-mt-'+i).textContent=f1(sumRow);
+        // estado: cuadra / faltan / sobran
+        var st=$('cd-st-'+i);
+        var diff = +(sumRow - rac).toFixed(2);
+        if(diff===0){ st.textContent='✓'; st.className='ok'; }
+        else if(diff<0){ st.textContent='▲ '+f1(-diff); st.className='lo'; }
+        else { st.textContent='▼ '+f1(diff); st.className='hi'; }
+        totRac+=rac;
+      });
+      $('cd-foot-rac').textContent=f1(totRac);
+      var totMeals=0, totEn=0;
+      MEALS.forEach(function(m,mi){
+        $('cd-foot-m-'+mi).textContent=f1(mealRac[mi]);
+        $('cd-foot-e-'+mi).textContent=f0(mealEn[mi]);
+        totMeals+=mealRac[mi]; totEn+=mealEn[mi];
+      });
+      $('cd-foot-tot').textContent=f1(totMeals);
+      $('cd-foot-e-tot').textContent=f0(totEn);
+    }
+
+    // listeners
+    ['cd-energia','cd-peso','cd-p-prot','cd-p-lip','cd-p-carb','cd-sa-prot','cd-sa-lip','cd-sa-carb']
+      .forEach(function(id){ $(id).addEventListener('input', recalc); });
+    REF.forEach(function(_,i){ $('cd-por-'+i).addEventListener('input', recalc); });
+    REF.forEach(function(_,i){ MEALS.forEach(function(_,mi){ $('cd-m-'+i+'-'+mi).addEventListener('input', recalc); }); });
+    recalc();
+  })();
+  </script>
+</div>
